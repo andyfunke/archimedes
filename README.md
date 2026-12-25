@@ -25,6 +25,7 @@ The [executable proof](crown.py) prints **24 8 256 1**. Twenty-four worlds reduc
 2. `interactions` records joint factor valuations in each feasible experiment.
 3. `reduce_cases` returns a representative for every case only after checking obligation equality and every supplied model's verdict within each class.
 4. `minimum_suite` searches in increasing cardinality for an exact unit-cost cover of a frozen requirement set. It is exponential. Use it for small finite inventories.
+5. `fit` sorts possible answers by what they do and keeps those the evidence allows: one, several or none. When several are left, it names them all. It holds only for the answers and inputs supplied.
 
 ~~~python
 from itertools import product

@@ -62,3 +62,30 @@ def minimum_suite(required, candidates):
         for selected in combinations(covers, count):
             if not required.difference(*(covers[c] for c in selected)):
                 return selected
+
+
+def typed(value):
+    """A value with its type at every depth: 1, True and 1.0 are equal in Python, and here they are three answers."""
+    for kind in (tuple, frozenset):
+        if isinstance(value, kind):
+            return type(value), kind(map(typed, value))
+    return type(value), repr(value) if isinstance(value, (float, complex)) else value
+
+
+def fit(answers, shows, does):
+    """Which of these answers the evidence leaves. Nothing is chosen and nothing is written here.
+
+    shows(answer): True when the answer agrees with everything the evidence shows.
+    does(answer): what the answer does, as an immutable value, on the inputs that were tried.
+    Answers that do the same count as one; the same value of another type is not the same.
+    They are named together, in the order given.
+    Returns ('one' | 'several' | 'none', groups). 'one' holds for these answers and inputs only.
+    """
+    answers, groups = tuple(answers), {}
+    if len(set(answers)) != len(answers):
+        raise ValueError("need unique answer IDs")
+    for answer in answers:
+        if shows(answer):
+            groups.setdefault(typed(does(answer)), []).append(answer)
+    found = tuple(map(tuple, groups.values()))
+    return ('none', 'one', 'several')[min(len(found), 2)], found

@@ -1,7 +1,7 @@
 import unittest
 from itertools import product
 from pathlib import Path
-from archimedes import BlindPair, decoder, interactions, reduce_cases, minimum_suite
+from archimedes import BlindPair, decoder, fit, interactions, reduce_cases, minimum_suite
 
 
 class Assay(unittest.TestCase):
@@ -30,6 +30,26 @@ class Assay(unittest.TestCase):
         models["leak"] = lambda x: x != (7, 2)
         with self.assertRaises(BlindPair):
             reduce_cases(worlds, lambda x: x[0], duties, models)
+
+    def test_fit(self):
+        rules = {'n // 30': lambda n: n // 30, '(n + 29) // 30': lambda n: (n + 29) // 30,
+                 '-(-n // 30)': lambda n: -(-n // 30), 'n // 30 + 1': lambda n: n // 30 + 1}
+        does = lambda name: tuple(rules[name](n) for n in range(100))
+        known = lambda *cases: lambda name: all(rules[name](n) == want for n, want in cases)
+        up = ('(n + 29) // 30', '-(-n // 30)')
+        self.assertEqual(fit(rules, known((31, 2)), does), ('several', (up, ('n // 30 + 1',))))
+        self.assertEqual(fit(rules, known((31, 2), (30, 1)), does), ('one', (up,)))
+        self.assertEqual(fit(rules, known((31, 3)), does), ('none', ()))
+        self.assertEqual(fit((), known(), does), ('none', ()))
+        with self.assertRaises(ValueError):
+            fit(['a', 'a'], bool, str)
+
+    def test_fit_keeps_types_apart(self):
+        always = lambda name: True
+        for a, b in [(1, True), (1, 1.0), (0, False), (0.0, -0.0), ((0, (1,)), (0, (True,))), (frozenset({1}), frozenset({True})),
+                     (('answers', 1), ('answers', True))]:
+            self.assertEqual(fit('ab', always, {'a': a, 'b': b}.get), ('several', (('a',), ('b',))), (a, b))
+            self.assertEqual(fit('ab', always, {'a': a, 'b': a}.get), ('one', (('a', 'b'),)), a)
 
     def test_proof_matches_document(self):
         root = Path(__file__).parent
